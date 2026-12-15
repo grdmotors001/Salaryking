@@ -44,8 +44,10 @@ function renderLogin() {
   $("googleLogin").style.display = user ? "none" : "flex";
   $("navLogin").hidden = !!user;
   $("navUser").hidden = !user;
-  $("welcomeBox").hidden = !user;
   $("needLogin").hidden = !!user;
+  $("dashboard").hidden = !user;
+  document.querySelectorAll(".user-only").forEach((el) => (el.hidden = !user));
+  document.querySelectorAll(".guest-only").forEach((el) => (el.hidden = !!user));
   $("loanForm").classList.toggle("locked", !user);
   if (user) {
     const name = user.full_name || user.email || "";
@@ -53,14 +55,84 @@ function renderLogin() {
     setStatus(status, "Signed in as " + name, "ok");
     $("navAvatar").textContent = initials(user);
     $("navName").textContent = first;
-    $("welcomeAvatar").textContent = initials(user);
-    $("welcomeName").textContent = "Welcome, " + first;
-    $("welcomeEmail").textContent = user.email || "";
+    $("dashAvatar").textContent = initials(user);
+    $("dashName").textContent = "Welcome, " + first;
+    $("dashEmail").textContent = user.email || "";
+    loadApplications();
     const nameInput = document.querySelector('#loanForm [name="name"]');
     if (nameInput && !nameInput.value) nameInput.value = user.full_name || "";
   } else {
     setStatus(status, "", "");
   }
+}
+
+// ---------- Dashboard ----------
+const APPS_KEY = "sk_apps";
+// Backend endpoints that may return the customer's loan requests (first one that works is used).
+const APP_ENDPOINTS = ["/customer/loans", "/customer/applications", "/customer/my-loans"];
+
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = (n) => (n || n === 0) ? "₹" + Number(n).toLocaleString("en-IN") : "—";
+const fmtDate = (d) => { const x = new Date(d); return isNaN(x) ? "—" : x.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }); };
+
+function localApps() { try { return JSON.parse(store.get(APPS_KEY) || "[]"); } catch { return []; } }
+function saveLocalApp(a) {
+  const u = currentUser(); if (!u) return;
+  const list = localApps(); list.unshift({ ...a, owner: u.email, created_at: new Date().toISOString(), status: "submitted" });
+  store.set(APPS_KEY, JSON.stringify(list.slice(0, 50)));
+}
+
+function statusInfo(s) {
+  const v = String(s || "submitted").toLowerCase();
+  if (/(approve|disburs|sanction)/.test(v)) return ["Approved", "ok"];
+  if (/(reject|declin|cancel)/.test(v)) return ["Declined", "err"];
+  if (/(review|process|verif|assess|pending)/.test(v)) return ["In review", "wait"];
+  return ["Submitted", "new"];
+}
+
+function normalizeApp(a) {
+  return {
+    id: a.id || a.application_id || a.ref || "",
+    amount: a.loan_amount ?? a.amount,
+    employment: a.employment_type || a.employment || "",
+    income: a.monthly_income ?? a.salary,
+    status: a.status || a.stage || "submitted",
+    created_at: a.created_at || a.createdAt || a.date,
+  };
+}
+
+async function fetchApps() {
+  for (const p of APP_ENDPOINTS) {
+    try {
+      const d = await api(p, { auth: true });
+      const arr = d.loans || d.applications || d.data || (Array.isArray(d) ? d : null);
+      if (Array.isArray(arr)) return { list: arr.map(normalizeApp), remote: true };
+    } catch (e) { if (e.status === 401) throw e; }
+  }
+  const u = currentUser();
+  return { list: localApps().filter((a) => a.owner === (u && u.email)).map(normalizeApp), remote: false };
+}
+
+function renderApps({ list, remote }) {
+  const box = $("appList");
+  list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  $("stTotal").textContent = list.length;
+  $("stReview").textContent = list.filter((a) => ["wait", "new"].includes(statusInfo(a.status)[1])).length;
+  $("stApproved").textContent = list.filter((a) => statusInfo(a.status)[1] === "ok").length;
+  $("stLast").textContent = list[0] ? fmtDate(list[0].created_at) : "—";
+  $("appNote").textContent = remote ? "" : "Showing requests submitted from this device.";
+  if (!list.length) { box.innerHTML = '<p class="empty">No applications yet. Tap <b>+ New Application</b> to get started.</p>'; return; }
+  box.innerHTML = list.map((a) => {
+    const [label, kind] = statusInfo(a.status);
+    return `<div class="app-row"><div><strong>${inr(a.amount)}</strong><small>${esc(a.employment) || "Loan request"}${a.income ? " · Salary " + inr(a.income) : ""}</small></div>` +
+      `<div class="app-meta"><span class="pill ${kind}">${label}</span><small>${fmtDate(a.created_at)}</small></div></div>`;
+  }).join("");
+}
+
+async function loadApplications() {
+  $("appList").innerHTML = '<p class="empty">Loading…</p>';
+  try { renderApps(await fetchApps()); }
+  catch (e) { if (e.status === 401) { logout(); location.hash = "#login"; } else $("appList").innerHTML = '<p class="empty">Could not load applications.</p>'; }
 }
 
 async function onGoogleCredential(resp) {
@@ -74,7 +146,7 @@ async function onGoogleCredential(resp) {
     store.set(USER_KEY, JSON.stringify(d.user));
     renderLogin();
     $("successBox").hidden = true; $("loanForm").hidden = false;
-    setTimeout(() => $("apply").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    window.scrollTo({ top: 0, behavior: "smooth" }); location.hash = "#dashboard";
   } catch (e) {
     setStatus(status, e.message, e.code === "PENDING_APPROVAL" ? "ok" : "err");
   }
@@ -119,6 +191,7 @@ async function onSubmit(e) {
         employment_type: f.get("employment"), source: "salaryking",
       },
     });
+    saveLocalApp({ loan_amount: amount, monthly_income: salary || null, employment_type: f.get("employment") });
     $("successMsg").textContent = d.message || "Your request has been submitted. Our team will contact you soon.";
     setStatus(note, "", "");
     $("loanForm").reset();
@@ -134,6 +207,8 @@ async function onSubmit(e) {
 $("year").textContent = new Date().getFullYear();
 $("loanForm").addEventListener("submit", onSubmit);
 $("logoutBtn").addEventListener("click", logout);
+$("dashLogout").addEventListener("click", () => { logout(); location.hash = "#home"; window.scrollTo({ top: 0 }); });
+$("refreshBtn").addEventListener("click", loadApplications);
 $("navLogout").addEventListener("click", () => { logout(); location.hash = "#home"; window.scrollTo({ top: 0, behavior: "smooth" }); });
 $("againBtn").addEventListener("click", () => { $("successBox").hidden = true; $("loanForm").hidden = false; renderLogin(); });
 renderLogin();
