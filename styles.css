@@ -23,3 +23,30 @@
 .login-out{margin:6px 0 10px}
 .form-note.ok{color:var(--green2)}
 .form-note.err{color:#b3261e}
+
+/* anchors clear the sticky nav */
+section[id]{scroll-margin-top:82px}
+
+/* signed-in state */
+body.signed-in #login{display:none}
+.nav-user{display:flex;align-items:center;gap:10px}
+.nav-chip{display:flex;align-items:center;gap:10px;background:#f1f4f1;border:1px solid var(--line);border-radius:999px;padding:5px 16px 5px 5px;font-weight:700}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--green);color:#e7bf64;display:inline-grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:.5px}
+.avatar.big{width:52px;height:52px;font-size:17px;background:#e7bf64;color:var(--green);flex:none}
+.nav-out{border:0;background:none;font:600 13px "DM Sans",sans-serif;color:var(--muted);cursor:pointer;padding:6px}
+.nav-out:hover{color:#b3261e}
+.welcome{display:flex;align-items:center;gap:14px;margin-top:26px;padding:16px 18px;border:1px solid #ffffff2e;background:#ffffff14;border-radius:16px}
+.welcome[hidden],.need-login[hidden],.success[hidden],.apply form[hidden],.nav-user[hidden],.nav-btn[hidden]{display:none}
+.welcome strong{display:block;font-size:17px;color:#fff}
+.welcome small{color:#c5d2ce;font-size:12px;word-break:break-all}
+.need-login{display:inline-block;margin-top:26px;padding:13px 18px;border-radius:12px;background:#ffffff14;border:1px dashed #ffffff55;color:#f0d58f;font-weight:600;font-size:14px}
+.apply form.locked{opacity:.88}
+.apply form.locked #submitBtn{background:#6b7f78}
+
+/* success panel */
+.success{background:#fff;color:var(--ink);border-radius:20px;padding:48px 32px;text-align:center;align-self:start}
+.success .tick{width:68px;height:68px;margin:0 auto 18px;border-radius:50%;background:#e4f4ec;color:#17815e;display:grid;place-items:center;font-size:34px;font-weight:900}
+.success h3{font-family:"Playfair Display",serif;font-size:30px;margin:0 0 10px}
+.success p{color:var(--muted);line-height:1.7;margin:0 auto 24px;max-width:420px}
+
+@media(max-width:850px){.nav-name{display:none}.nav-chip{padding:5px}.nav-out{font-size:12px}}

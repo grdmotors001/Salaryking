@@ -29,14 +29,33 @@ function setStatus(el, text, kind) { el.textContent = text || ""; el.className =
 
 function currentUser() { try { return JSON.parse(store.get(USER_KEY) || "null"); } catch { return null; } }
 
+function initials(u) {
+  const n = (u.full_name || u.email || "?").trim();
+  const p = n.split(/\s+/);
+  return ((p[0][0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+}
+
 function renderLogin() {
   const user = currentUser();
   const status = $("loginStatus");
   status.dataset.base = "login-status";
+  document.body.classList.toggle("signed-in", !!user);
   $("logoutBtn").hidden = !user;
   $("googleLogin").style.display = user ? "none" : "flex";
+  $("navLogin").hidden = !!user;
+  $("navUser").hidden = !user;
+  $("welcomeBox").hidden = !user;
+  $("needLogin").hidden = !!user;
+  $("loanForm").classList.toggle("locked", !user);
   if (user) {
-    setStatus(status, "Signed in as " + (user.full_name || user.email), "ok");
+    const name = user.full_name || user.email || "";
+    const first = name.split(" ")[0];
+    setStatus(status, "Signed in as " + name, "ok");
+    $("navAvatar").textContent = initials(user);
+    $("navName").textContent = first;
+    $("welcomeAvatar").textContent = initials(user);
+    $("welcomeName").textContent = "Welcome, " + first;
+    $("welcomeEmail").textContent = user.email || "";
     const nameInput = document.querySelector('#loanForm [name="name"]');
     if (nameInput && !nameInput.value) nameInput.value = user.full_name || "";
   } else {
@@ -54,7 +73,8 @@ async function onGoogleCredential(resp) {
     store.set(TOKEN_KEY, d.token);
     store.set(USER_KEY, JSON.stringify(d.user));
     renderLogin();
-    location.hash = "#apply";
+    $("successBox").hidden = true; $("loanForm").hidden = false;
+    setTimeout(() => $("apply").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   } catch (e) {
     setStatus(status, e.message, e.code === "PENDING_APPROVAL" ? "ok" : "err");
   }
@@ -99,8 +119,11 @@ async function onSubmit(e) {
         employment_type: f.get("employment"), source: "salaryking",
       },
     });
-    setStatus(note, d.message || "Your request has been submitted. Our team will contact you soon.", "ok");
+    $("successMsg").textContent = d.message || "Your request has been submitted. Our team will contact you soon.";
+    setStatus(note, "", "");
     $("loanForm").reset();
+    $("loanForm").hidden = true;
+    $("successBox").hidden = false;
     renderLogin();
   } catch (err) {
     if (err.status === 401) { logout(); setStatus(note, "Your session expired. Please sign in again.", "err"); location.hash = "#login"; }
@@ -111,5 +134,7 @@ async function onSubmit(e) {
 $("year").textContent = new Date().getFullYear();
 $("loanForm").addEventListener("submit", onSubmit);
 $("logoutBtn").addEventListener("click", logout);
+$("navLogout").addEventListener("click", () => { logout(); location.hash = "#home"; window.scrollTo({ top: 0, behavior: "smooth" }); });
+$("againBtn").addEventListener("click", () => { $("successBox").hidden = true; $("loanForm").hidden = false; renderLogin(); });
 renderLogin();
 initGoogle();
