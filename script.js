@@ -49,7 +49,7 @@ async function onGoogleCredential(resp) {
   status.dataset.base = "login-status";
   setStatus(status, "Signing you in…", "");
   try {
-    const d = await api("/customer/google-login", { method: "POST", body: { credential: resp.credential } });
+    const d = await api("/customer/google-login", { method: "POST", body: { credential: resp.credential, source: "salaryking" } });
     if (d.role !== "customer") throw new Error("This Google account is a staff account. Please use a customer Google account.");
     store.set(TOKEN_KEY, d.token);
     store.set(USER_KEY, JSON.stringify(d.user));
