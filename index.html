@@ -72,26 +72,23 @@
     <div class="login-logo"><img src="assets/salary-king-logo.png" alt="Salary King"></div>
     <span class="eyebrow">CUSTOMER LOGIN</span>
     <h2>Welcome to Salary King</h2>
-    <p>Sign in to continue your loan application and check your application status.</p>
-    <button class="google-btn" id="googleLogin" type="button">
-      <span class="google-icon">G</span>
-      <span>Continue with Google</span>
-    </button>
-    <div class="login-divider"><span>or</span></div>
-    <a class="btn primary login-apply" href="#apply">Apply without login →</a>
-    <small>Google sign-in is currently in demo mode. Production OAuth will be connected to the customer authentication system.</small>
+    <p>Sign in with Google to submit your loan application.</p>
+    <div id="googleLogin" class="google-slot"></div>
+    <p id="loginStatus" class="login-status" role="status"></p>
+    <button class="btn secondary login-out" id="logoutBtn" type="button" hidden>Sign out</button>
+    <small>Sign-in is handled securely by Capital Hind Finance Private Limited. We only receive your verified name and e-mail from Google.</small>
   </div>
 </section>
 
 <section id="apply" class="apply">
-  <div class="apply-copy"><span class="eyebrow">START YOUR APPLICATION</span><h2>Tell us about yourself.</h2><p>This is a front-end application form. Connect it to the Salary King backend/Supabase workflow to submit live applications.</p></div>
+  <div class="apply-copy"><span class="eyebrow">START YOUR APPLICATION</span><h2>Tell us about yourself.</h2><p>Sign in with Google first, then share a few details. Our team will contact you after reviewing your request.</p></div>
   <form id="loanForm">
     <label>Full Name<input name="name" required placeholder="Enter your full name"></label>
     <label>Mobile Number<input name="mobile" required inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"></label>
     <label>Monthly Salary<input name="salary" required inputmode="numeric" placeholder="₹ Monthly salary"></label>
     <label>Loan Amount<input name="amount" required inputmode="numeric" placeholder="₹ Required loan amount"></label>
     <label class="full">Employment Type<select name="employment" required><option value="">Select</option><option>Salaried</option><option>Self-employed</option><option>Other</option></select></label>
-    <button class="btn primary full" type="submit">Continue Application →</button>
+    <button class="btn primary full" type="submit" id="submitBtn">Submit Application →</button>
     <p class="form-note" id="formNote">By continuing, you agree that your information may be used for processing your application subject to applicable terms and privacy practices.</p>
   </form>
 </section>
@@ -107,6 +104,7 @@
   <div><p>Powered by<br><b>CAPITAL HIND FINANCE PRIVATE LIMITED</b></p></div>
   <div><p>© <span id="year"></span> Salary King. All rights reserved.</p></div>
 </footer>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="script.js"></script>
 </body>
 </html>
